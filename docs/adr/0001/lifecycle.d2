@@ -1,0 +1,21 @@
+direction: down
+title: "Sandbox lifecycle: the daemon suspends and resumes on its own" {shape: text; near: top-center; style.font-size: 24; style.bold: true}
+
+creating: Creating
+running: Running {style.stroke-width: 3}
+paused: "Paused\nvCPUs kicked out of KVM_RUN,\nqueues quiesced, RAM resident"
+suspended: "Suspended\nsnapshot on disk,\nRAM, TAP and CID released" {shape: cylinder}
+resuming: "Resuming\nmmap pages.img MAP_PRIVATE,\nrestore vCPU + virtio state"
+stopped: Stopped
+crashed: "Crashed\nrevert to last good snapshot"
+
+creating -> running: "boot from golden snapshot\n(taken after agent ready)"
+running -> paused: "idle > keep_alive\nor RAM budget exceeded (LRU)"
+paused -> running: "activity during grace window"
+paused -> suspended: "write dirty pages + device state + disk upper (reflink)"
+suspended -> resuming: "exec / port connect / API call"
+resuming -> running: "guest agent: reseed RNG, step clock,\nreset vsock/TCP"
+running -> stopped: "exit / delete"
+running -> crashed: "vCPU or device fault"
+crashed -> resuming: "RevertActor-style revert"
+suspended -> stopped: "TTL / snapshot-quota GC"

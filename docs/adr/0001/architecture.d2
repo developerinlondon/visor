@@ -1,0 +1,35 @@
+direction: down
+title: "visor node: one daemon, two execution backends" {shape: text; near: top-center; style.font-size: 24; style.bold: true}
+
+agent: "Agent harness\n(CLI, SDK, Docker API client)" {shape: person}
+
+node: "Host (server, edge box, or Kubernetes node)" {
+  daemon: "visor daemon (Rust, one process)" {
+    api: "REST :7800 + Docker API\nPOST /v1/sandboxes/{id}/suspend|resume"
+    life: "Lifecycle supervisor\nidle timer, LRU eviction,\nRAM budget, admission" {style.stroke-dash: 4}
+    snap: "Snapshot engine\nmanifest.json + device state\n+ pages.img (sparse, dirty-log)" {style.stroke-dash: 4}
+    seam: "trait ExecutionBackend\nvisor-types/src/lib.rs:622"
+    api -> life
+    life -> snap: "suspend / resume"
+    life -> seam: "create / create_from_snapshot"
+  }
+  kvm: "Backend A: KVM microVM\nvisor-vmm (in-process VMM)\nguest Linux + visor-init" {
+    style.stroke-width: 2
+  }
+  sentry: "Backend B: visor-sentry\nRust user-space kernel\nsystrap-style trap, no /dev/kvm" {
+    style.stroke-dash: 4
+    style.stroke-width: 2
+  }
+  store: "Snapshot store\nlocal NVMe, CoW base images\n+ optional object store" {shape: cylinder; style.stroke-dash: 4}
+  infer: "Host inference\nllama.cpp / ollama owns GPU/NPU" {shape: hexagon}
+
+  daemon.seam -> kvm: "/dev/kvm present"
+  daemon.seam -> sentry: "no KVM (cloud pod, nested-virt off)"
+  daemon.snap -> store: "write / mmap MAP_PRIVATE"
+  kvm -> infer: "vsock -> unix socket" {style.stroke-dash: 3}
+  sentry -> infer: "unix socket" {style.stroke-dash: 3}
+}
+
+agent -> node.daemon.api: "exec / connect\n(auto-resumes)"
+
+legend: "solid = exists today (snapshot code partial), dashed = proposed by ADR 0001" {shape: text; near: bottom-center; style.font-size: 16}
