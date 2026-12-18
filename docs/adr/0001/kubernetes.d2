@@ -1,0 +1,26 @@
+direction: right
+title: "Kubernetes: Substrate packs actors into worker pods; visor packs sandboxes into a node daemon" {shape: text; near: top-center; style.font-size: 24; style.bold: true}
+
+substrate: "Agent Substrate on EKS / GKE (Go)" {
+  cp: "ateapi + Postgres\n+ atecontroller (WorkerPool CRD)"
+  n: "node" {
+    atelet: "atelet DaemonSet"
+    wp: "worker pod (ateworker-gvisor)\nup to --max-actors=1000 actors\nrunsc sandboxes inside"
+    atelet -> wp: "gRPC unix socket\nRun/Checkpoint/Restore"
+  }
+  obj: "GCS / S3\nfull snapshot every suspend" {shape: cylinder}
+  cp -> n.atelet: "mTLS gRPC"
+  n.atelet -> obj: "upload zstd, download before restore"
+}
+
+visor: "visor on Kubernetes (all Rust)" {
+  op: "visor-operator (kube-rs)\nSandbox CRD, scheduling, fencing"
+  n: "node" {
+    ds: "visor DaemonSet pod\nmany sandboxes per node\nKVM if /dev/kvm, else visor-sentry"
+    shim: "Mode A (later):\ncontainerd-shim-visor-v2\nRuntimeClass: visor\none pod = one sandbox"
+  }
+  local: "node-local snapshots\nlazy mmap restore" {shape: cylinder}
+  op -> n.ds: "Mode B (first): Sandbox CR -> node"
+  n.ds -> local: "suspend / resume"
+  op -> n.shim: "Mode A: kubelet -> containerd" {style.stroke-dash: 4}
+}

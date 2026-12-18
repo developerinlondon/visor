@@ -17,40 +17,40 @@
 
 Closed during architecture Q&A sessions:
 
-| Decision               | Answer                                                                 |
-| ---------------------- | ---------------------------------------------------------------------- |
-| Binary count           | ONE binary: `visor` with subcommands                                   |
-| Daemon command         | `visor start` (not separate `visord`)                                  |
-| Deployment modes       | KVM (full) + Container (degraded), auto-detected                       |
-| `/v1/info` endpoint    | Yes — exposes mode, features, host capabilities (P0)                   |
-| SSE filtering          | Query params on `/v1/events` + per-VM endpoint                         |
-| Process visibility     | Guest processes invisible from host; `visor top` for introspection     |
-| Memory model           | Demand-paged, CoW snapshots, overcommit-friendly                       |
-| Large images           | Work fine — only touched pages consume RAM                             |
-| Networking model       | Shared networks with internal vswitch, not TAP-per-VM                  |
-| VM-to-VM communication | Internal vswitch (in-process memory copy)                              |
-| DNS                    | Embedded resolver in daemon, service discovery by VM name              |
-| User access            | `visor shell` (toybox), `visor exec`, `visor attach`, port forwarding  |
-| Volumes                | `virtio-fs` for bind mounts, `virtio-blk` for named volumes            |
-| Backend trait          | Design at P0, container implementation at P2                           |
-| Fresh codebase         | Yes — new repo, reference livecontainers for lessons only              |
-| TUI                    | Yes — `visor tui` for terminal dashboard (P1)                          |
-| TLS                    | Unix socket default, optional TCP+TLS, mTLS for production             |
-| Ingress                | Outside scope — use Traefik/Caddy. Simple hostname routing P2          |
-| Guest DNS config       | visor-init writes /etc/resolv.conf (standard practice)                 |
-| API listener           | Unix socket by default, TCP+TLS optional                               |
-| Shell naming           | `visor shell` (not debug/connect). exec/attach/console separate        |
-| Shell toolkit          | Toybox (BSD-0, ~200KB, ~200 cmds). Rust alternatives 50-100x larger    |
-| Shell network tools    | Included by default (wget/nc/curl). Configurable per-VM/globally       |
-| Shell security         | Config: enabled, network_tools, idle_timeout, audit_log. ro,noexec     |
-| FIPS cryptography      | Single FIPS binary (rustls + aws-lc-rs, CMVP #4631). No non-FIPS build |
-| TLS library            | rustls 0.23 with aws-lc-rs backend. Not ring, not OpenSSL              |
-| SBOM                   | CycloneDX 1.6 JSON, generated in CI, shipped alongside binary          |
-| Binary signing         | cosign/Sigstore on every release. SLSA Level 2-3 target                |
-| Audit logging          | Structured JSON for all API, shell, VM lifecycle events                |
-| Don't-trust-guest      | All vsock messages validated host-side. Guest is in threat model       |
-| Seccomp                | Tight BPF allowlist (~30 syscalls) on daemon process (P1)              |
-| Compliance approach    | Product enables customer compliance. Ship hardening guide, not certs   |
+| Decision               | Answer                                                                                                           |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Binary count           | ONE binary: `visor` with subcommands                                                                             |
+| Daemon command         | `visor start` (not separate `visord`)                                                                            |
+| Deployment modes       | KVM microVM + visor-sentry user-space kernel, auto-detected; see [ADR 0001](../adr/0001-rust-sandbox-runtime.md) |
+| `/v1/info` endpoint    | Yes — exposes mode, features, host capabilities (P0)                                                             |
+| SSE filtering          | Query params on `/v1/events` + per-VM endpoint                                                                   |
+| Process visibility     | Guest processes invisible from host; `visor top` for introspection                                               |
+| Memory model           | Demand-paged, CoW snapshots, overcommit-friendly                                                                 |
+| Large images           | Work fine — only touched pages consume RAM                                                                       |
+| Networking model       | Shared networks with internal vswitch, not TAP-per-VM                                                            |
+| VM-to-VM communication | Internal vswitch (in-process memory copy)                                                                        |
+| DNS                    | Embedded resolver in daemon, service discovery by VM name                                                        |
+| User access            | `visor shell` (toybox), `visor exec`, `visor attach`, port forwarding                                            |
+| Volumes                | `virtio-fs` for bind mounts, `virtio-blk` for named volumes                                                      |
+| Backend trait          | Design at P0, container implementation at P2                                                                     |
+| Fresh codebase         | Yes — new repo, reference livecontainers for lessons only                                                        |
+| TUI                    | Yes — `visor tui` for terminal dashboard (P1)                                                                    |
+| TLS                    | Unix socket default, optional TCP+TLS, mTLS for production                                                       |
+| Ingress                | Outside scope — use Traefik/Caddy. Simple hostname routing P2                                                    |
+| Guest DNS config       | visor-init writes /etc/resolv.conf (standard practice)                                                           |
+| API listener           | Unix socket by default, TCP+TLS optional                                                                         |
+| Shell naming           | `visor shell` (not debug/connect). exec/attach/console separate                                                  |
+| Shell toolkit          | Toybox (BSD-0, ~200KB, ~200 cmds). Rust alternatives 50-100x larger                                              |
+| Shell network tools    | Included by default (wget/nc/curl). Configurable per-VM/globally                                                 |
+| Shell security         | Config: enabled, network_tools, idle_timeout, audit_log. ro,noexec                                               |
+| FIPS cryptography      | Single FIPS binary (rustls + aws-lc-rs, CMVP #4631). No non-FIPS build                                           |
+| TLS library            | rustls 0.23 with aws-lc-rs backend. Not ring, not OpenSSL                                                        |
+| SBOM                   | CycloneDX 1.6 JSON, generated in CI, shipped alongside binary                                                    |
+| Binary signing         | cosign/Sigstore on every release. SLSA Level 2-3 target                                                          |
+| Audit logging          | Structured JSON for all API, shell, VM lifecycle events                                                          |
+| Don't-trust-guest      | All vsock messages validated host-side. Guest is in threat model                                                 |
+| Seccomp                | Tight BPF allowlist (~30 syscalls) on daemon process (P1)                                                        |
+| Compliance approach    | Product enables customer compliance. Ship hardening guide, not certs                                             |
 
 ## Open Questions
 
